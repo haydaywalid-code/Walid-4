@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Hay Day Phoenix</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@700&display=swap');
+
+        :root {
+            --purple: #7B1FA2;
+            --orange: #FF6F00;
+            --cream: #FFF8E1;
+            --cell-size: min(6.5vw, 3.8vh, 35px);
+        }
+
+        html { height: 100%; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; font-family: 'Roboto Slab', serif; user-select: none; }
+
+        body {
+            margin: 0; padding: 0; 
+            width: 100vw; height: 100dvh; 
+            background: #FFECB3;
+            overflow: hidden; 
+            display: flex; flex-direction: column;
+            overscroll-behavior: none;
+        }
+
+        #bgContainer {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 0;
+            background-size: cover; background-position: center; opacity: 0.7; pointer-events: none;
+        }
+
+        /* Header */
+        .header {
+            background: var(--purple); color: white;
+            padding: 0; text-align: center;
+            border-bottom: 3px solid var(--orange);
+            flex-shrink: 0; z-index: 20;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            height: 35px; display: flex; align-items: center;
+        }
+        .marquee { overflow: hidden; white-space: nowrap; font-size: 14px; width: 100%; font-weight: bold; line-height: 35px; }
+        .marquee span { display: inline-block; padding-left: 100%; animation: scroll 15s linear infinite; }
+        @keyframes scroll { 0% { transform: translateX(0); } 100% { transform: translateX(-150%); } }
+
+        /* Info Box */
+        .info-box {
+            background: linear-gradient(to bottom, #FFF, #FFF8E1);
+            padding: 8px; text-align: center;
+            flex-shrink: 0; z-index: 10;
+            border: 3px solid #FFB74D;
+            border-radius: 12px;
+            margin: 6px 10px;
+            box-shadow: 0 4px 0 rgba(239, 108, 0, 0.2), inset 0 0 10px rgba(255, 167, 38, 0.1);
+            position: relative;
+        }
+        .riddle-label { font-size: 10px; color: var(--orange); text-transform: uppercase; font-weight: bold; }
+        .riddle-text { font-size: 13px; font-weight: bold; color: #333; margin: 2px 0; }
+        .player-name { font-size: 12px; color: var(--purple); font-weight: 800; }
+
+        /* Grid Area */
+        .grid-area {
+            flex: 1; width: 100%;
+            overflow-x: hidden; overflow-y: auto;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            padding: 5px 0; z-index: 5;
+        }
+        .row { display: flex; align-items: center; justify-content: center; margin-bottom: 3px; width: 100%; }
+
+        /* Buttons & Cells */
+        .hint-icon {
+            width: var(--cell-size); height: var(--cell-size);
+            background: var(--orange); color: white;
+            border-radius: 50%; border: 2px solid #FFF;
+            font-size: 14px; font-weight: bold; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 1px 1px 3px rgba(0,0,0,0.3); margin-right: 4px; flex-shrink: 0;
+        }
+        .cell {
+            width: var(--cell-size); height: var(--cell-size);
+            background: #FFF; border: 1px solid #7B1FA2; border-radius: 4px;
+            text-align: center; font-size: calc(var(--cell-size) * 0.6);
+            padding: 0; margin: 0 1px; outline: none;
+            text-transform: uppercase; font-weight: bold; color: #333;
+            flex-shrink: 0; box-shadow: 0 1px 0 rgba(0,0,0,0.1);
+        }
+        .cell:focus { background: #FFF9C4; border: 2px solid var(--orange); transform: scale(1.1); z-index: 20; }
+        .cell.key { background: #E1BEE7; border: 2px solid #4A148C; z-index: 5; }
+        .cell.correct { background: #C8E6C9; color: #1B5E20; border-color: #2E7D32; }
+        .spacer { width: var(--cell-size); height: var(--cell-size); margin: 0 1px; visibility: hidden; flex-shrink: 0; }
+        
+        /* Divider */
+        .divider { 
+            width: 85%; height: 6px; 
+            background: linear-gradient(90deg, transparent, #4CAF50, #2E7D32, #4CAF50, transparent); 
+            margin: 8px 0; flex-shrink: 0; border-radius: 50%; position: relative;
+        }
+        .divider::after {
+            content: '🌱'; position: absolute; left: 50%; top: 50%; 
+            transform: translate(-50%, -60%); font-size: 16px; background: #FFECB3; padding: 0 4px;
+        }
+
+        /* Footer */
+        .footer {
+            height: 65px; background: #F5F5F5; border-top: 3px solid var(--purple);
+            display: flex; justify-content: space-evenly; align-items: center;
+            flex-shrink: 0; z-index: 50; padding-bottom: env(safe-area-inset-bottom); 
+        }
+        .tool-btn { background: none; border: none; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 60px; }
+        .icon-box { width: 36px; height: 36px; background: white; border: 2px solid #CCC; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; margin-bottom: 2px; }
+        .btn-help .icon-box { color: var(--purple); } .btn-bg .icon-box { color: var(--orange); }
+        .tool-btn span { font-size: 10px; color: #444; font-weight: bold; }
+
+        /* Modals */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9); z-index: 10000;
+            display: none; align-items: center; justify-content: center; padding: 20px;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal-content {
+            background: #FFF; width: 100%; max-width: 320px; padding: 25px;
+            border-radius: 20px; border: 4px solid var(--purple); text-align: center;
+            transform: scale(0.9); animation: popUp 0.3s forwards;
+        }
+        @keyframes popUp { to { transform: scale(1); } }
+
+        .inp-name {
+            width: 100%; padding: 15px; font-size: 18px; text-align: center;
+            border: 2px solid #DDD; border-radius: 12px; margin: 20px 0; outline: none;
+            -webkit-appearance: none;
+        }
+        .btn-primary {
+            width: 100%; padding: 15px; background: var(--purple); color: white;
+            border: none; border-radius: 30px; font-size: 18px; font-weight: bold;
+            display: block; cursor: pointer;
+        }
+        .close-x { 
+            position: absolute; top: 10px; right: 10px; width: 35px; height: 35px;
+            font-size: 20px; color: white; background: #FF5252; border-radius: 50%; border: none;
+        }
+        .toast {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.9); color: white; padding: 15px 25px;
+            border-radius: 30px; font-size: 15px; font-weight: bold;
+            z-index: 12000; opacity: 0; pointer-events: none; transition: 0.3s;
+        }
+        .toast.show { opacity: 1; }
+        #confettiCanvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1500; }
+    </style>
+</head>
+<body>
+
+    <div id="bgContainer"></div>
+    <div class="header">
+        <div class="marquee"><span>✨ Группа Hay Day Феникс приветствует вас! ✨ Удачи! ✨</span></div>
+    </div>
+
+    <div class="info-box">
+        <div class="riddle-label">✦ Загадка ✦</div>
+        <div class="riddle-text">"Мудрый наставник группы Феникс"</div>
+        <div class="player-name" id="dispName">...</div>
+    </div>
+
+    <div class="grid-area">
+        <div class="grid-content" id="gridContainer"></div>
+    </div>
+
+    <div class="footer">
+        <button class="tool-btn btn-help" onclick="openModal('helpModal')">
+            <div class="icon-box">?</div><span>Инфо</span>
+        </button>
+        <label class="tool-btn btn-bg">
+            <div class="icon-box">🖼️</div><span>Фон</span>
+            <input type="file" onchange="setBackground(this)" accept="image/*" style="display:none">
+        </label>
+    </div>
+
+    <!-- START MODAL -->
+    <div class="modal-overlay active" id="startModal">
+        <div class="modal-content">
+            <h2 style="margin:0 0 10px; color:var(--orange);">HAY DAY</h2>
+            <p style="color:#555; margin:0;">Введите ваше имя:</p>
+            <form id="startForm" onsubmit="handleStartSubmit(event)">
+                <input type="text" id="nameInput" class="inp-name" placeholder="Имя" maxlength="12" autocomplete="off" required>
+                <button type="submit" class="btn-primary">СТАРТ</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- HELP MODAL -->
+    <div class="modal-overlay" id="helpModal">
+        <div class="modal-content">
+            <button class="close-x" onclick="closeModal('helpModal')">✕</button>
+            <h2 style="color:var(--orange); margin-top:0;">Правила</h2>
+            <ul style="text-align:left; color:#555; padding-left:15px; font-size:14px;">
+                <li>Заполните сетку буквами.</li>
+                <li>Нажмите <b>?</b> للمساعدة.</li>
+                <li>Найдите слово في العمود المظلل.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- HINT MODAL -->
+    <div class="modal-overlay" id="hintModal">
+        <div class="modal-content" style="border-color:var(--orange);">
+            <button class="close-x" onclick="closeModal('hintModal')" style="background:var(--orange);">✕</button>
+            <h3 style="color:var(--orange); margin-top:0;">Подсказка</h3>
+            <p id="hintText" style="font-size:16px; font-weight:bold; color:#333; margin:20px 0;">...</p>
+        </div>
+    </div>
+
+    <!-- WIN MODAL -->
+    <div class="modal-overlay" id="winModal">
+        <div class="modal-content" style="border:5px solid #FFD700;">
+            <div style="font-size:60px;">🏆</div>
+            <h2 style="margin:10px 0; color:#E65100;">ПОБЕДА!</h2>
+            <p id="finalWord" style="font-size:22px; font-weight:900; color:#5D4037; margin-bottom:20px;"></p>
+            <button class="btn-primary" onclick="closeAndLockGame()" style="background:#43A047;">ЗАКРЫТЬ</button>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+    <canvas id="confettiCanvas"></canvas>
+
+    <script>
+        const words = [
+            { w: "ЛОДКА", h: "Средство передвижения по воде", p: 4 },
+            { w: "ПОПУГАЙ", h: "Птица, которая умеет говорить", p: 6 },
+            { w: "КУРИЦА", h: "Домашняя птица, несущая яйца", p: 2 },
+            { w: "АМБАР", h: "Склад для продуктов и инструментов", p: 0 },
+            { w: "МОЛОТОК", h: "Инструмент для расширения территории", p: 4 },
+            { w: "СИЛОС", h: "Башня для хранения урожая", p: 0 },
+            { w: "ШАХТА", h: "Где добывают руду и уголь", p: 1 },
+            { w: "ХЛОПОК", h: "Белое растение для ткани", p: 0 },
+            { w: "ПШЕНИЦА", h: "Самый быстрый злак в игре", p: 6 },
+            { w: "СОБАКА", h: "Друг человека, живет в будке", p: 2 },
+            { w: "ПИЛА", h: "Инструмент для удаления деревьев", p: 1 },
+            { w: "ФЕРМА", h: "Наше любимое место в игре", p: 1 },
+            { w: "ГВОЗДЬ", h: "Материал для улучшения силосной башни", p: 1 }
+        ];
+
+        let isGameActive = false;
+
+        // --- BUTTON HANDLER ---
+        function handleStartSubmit(e) {
+            e.preventDefault(); 
+            const inp = document.getElementById('nameInput');
+            const name = inp.value.trim();
+            
+            if(!name) {
+                showToast("Пожалуйста, введите имя!");
+                inp.style.borderColor = "red";
+                inp.focus();
+                return;
+            }
+            
+            document.getElementById('dispName').innerText = name;
+            inp.blur(); 
+            closeModal('startModal');
+            isGameActive = true;
+            renderGrid();
+        }
+
+        function renderGrid() {
+            const container = document.getElementById('gridContainer');
+            container.innerHTML = "";
+            let maxLeft = 0, maxRight = 0;
+
+            words.forEach(w => {
+                if(w.p > maxLeft) maxLeft = w.p;
+                let r = w.w.length - 1 - w.p;
+                if(r > maxRight) maxRight = r;
+            });
+
+            words.forEach((item, index) => {
+                if(index === 5) {
+                    const div = document.createElement('div');
+                    div.className = 'divider';
+                    container.appendChild(div);
+                }
+
+                const row = document.createElement('div');
+                row.className = 'row';
+
+                const btn = document.createElement('div');
+                btn.className = 'hint-icon';
+                btn.innerText = '?';
+                btn.onclick = () => showHint(item.h);
+                row.appendChild(btn);
+
+                for(let i=0; i<maxLeft-item.p; i++) row.appendChild(createSpacer());
+
+                for(let k=0; k<item.w.length; k++) {
+                    const cell = document.createElement('input');
+                    cell.className = 'cell';
+                    if(k === item.p) cell.classList.add('key');
+                    cell.maxLength = 1;
+                    cell.dataset.char = item.w[k];
+                    cell.autocomplete = "off";
+                    cell.onclick = () => { if(isGameActive) cell.select(); };
+                    cell.oninput = (e) => handleInput(e.target);
+                    cell.onkeydown = (e) => handleKey(e, e.target);
+                    
+                    row.appendChild(cell);
+                }
+
+                for(let m=0; m<maxRight-(item.w.length-1-item.p); m++) row.appendChild(createSpacer());
+                container.appendChild(row);
+            });
+        }
+
+        function createSpacer() {
+            const s = document.createElement('div');
+            s.className = 'spacer';
+            return s;
+        }
+
+        function handleInput(el) {
+            if(!isGameActive) return;
+            el.value = el.value.toUpperCase();
+            if(el.value === el.dataset.char) el.classList.add('correct');
+            else el.classList.remove('correct');
+
+            if(el.value) {
+                let next = el.nextElementSibling;
+                if(next && next.tagName === 'INPUT') next.focus();
+            }
+            checkWin();
+        }
+
+        function handleKey(e, el) {
+            if(!isGameActive) return;
+            if(e.key === 'Backspace' && !el.value) {
+                let prev = el.previousElementSibling;
+                if(prev && prev.tagName === 'INPUT') prev.focus();
+                el.classList.remove('correct');
+            } else if (e.key === 'Enter') {
+                el.blur();
+            }
+        }
+
+        function checkWin() {
+            const allCells = document.querySelectorAll('.cell');
+            let full = true, correct = true;
+            allCells.forEach(c => {
+                if(!c.value) full = false;
+                if(c.value !== c.dataset.char) correct = false;
+            });
+
+            if(full && correct && isGameActive) {
+                isGameActive = false;
+                document.getElementById('finalWord').innerText = "АЙРАТ САХАБИЕВ";
+                fireConfetti();
+                setTimeout(() => openModal('winModal'), 500);
+            }
+        }
+
+        function closeAndLockGame() {
+            closeModal('winModal');
+            document.querySelectorAll('.cell').forEach(c => c.disabled = true);
+        }
+
+        function showHint(txt) {
+            document.getElementById('hintText').innerText = txt;
+            openModal('hintModal');
+        }
+
+        function openModal(id) { document.getElementById(id).classList.add('active'); }
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            if(t) {
+                t.innerText = msg;
+                t.classList.add('show');
+                setTimeout(() => t.classList.remove('show'), 2000);
+            }
+        }
+
+        function setBackground(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    const bg = document.getElementById('bgContainer');
+                    bg.style.backgroundImage = `url(${e.target.result})`;
+                }
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function fireConfetti() {
+            const canvas = document.getElementById('confettiCanvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            const confetti = [];
+            
+            for (let i = 0; i < 200; i++) {
+                confetti.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height - canvas.height,
+                    color: `hsl(${Math.random()*360}, 100%, 50%)`,
+                    size: Math.random() * 8 + 4,
+                    speedY: Math.random() * 3 + 2
+                });
+            }
+
+            function draw() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                confetti.forEach(p => {
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(p.x, p.y, p.size, p.size);
+                    p.y += p.speedY;
+                    if (p.y > canvas.height) p.y = -10;
+                });
+                if(document.getElementById('winModal').classList.contains('active')) {
+                    requestAnimationFrame(draw);
+                }
+            }
+            draw();
+        }
+    </script>
+</body>
+</html>
+
